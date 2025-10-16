@@ -244,9 +244,14 @@ function renderHand() {
   const me = mine === 'A' ? state.local.a : state.local.b;
   const handWrap = $('#hand')!;
   handWrap.innerHTML = '';
+
+  const hasSelected = me.selectedIndex !== null;
+
   me.hand.forEach((c, idx) => {
-    const disabled = me.locked;
-    const el = cardEl(c, me.selectedIndex === idx, disabled);
+    const isSelected = me.selectedIndex === idx;
+    // 如果已經選擇了其他牌，則當前未選中的牌顯示為禁用
+    const disabled = me.locked || (hasSelected && !isSelected);
+    const el = cardEl(c, isSelected, disabled);
     el.addEventListener('click', () => onSelectCard(idx));
     handWrap.appendChild(el);
   });
@@ -457,8 +462,13 @@ async function onSelectCard(idx: number) {
   const mine = state.shared.seat;
   const me = mine === 'A' ? state.local.a : state.local.b;
   if (me.locked) return;
+
+  // 如果已經選擇過牌，不允許更換
+  if (me.selectedIndex !== null) return;
+
   me.selectedIndex = idx;
   renderSlots();
+  renderHand(); // 重新渲染手牌以顯示選中狀態
   const card = me.hand[idx];
   send('select', { seat: mine, cardId: card.id });
   tryResolveIfHost();
